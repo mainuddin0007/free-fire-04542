@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FF Arena - Free Fire Tournaments</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #0B0F19;
+            color: #FFFFFF;
+            user-select: none;
+        }
+        .heading-font {
+            font-family: 'Rajdhani', sans-serif;
+        }
+        .btn-gradient {
+            background: linear-gradient(135deg, #FF5500 0%, #FF8800 100%);
+            box-shadow: 0 4px 15px rgba(255, 85, 0, 0.4);
+        }
+        .card-bg {
+            background-color: #131B2E;
+            border: 1px solid #1E293B;
+        }
+        .tab-active {
+            color: #FF5500;
+            border-bottom: 2px solid #FF5500;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B0F19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FF5500;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="pb-24 max-w-md mx-auto relative min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-50 bg-[#0B0F19]/95 backdrop-blur-md px-4 py-3 border-b border-[#1E293B] flex justify-between items-center">
+        <div class="flex items-center space-x-2">
+            <span class="text-2xl font-bold heading-font text-[#FF5500] tracking-wider">🔥 FF ARENA</span>
+        </div>
+        <div class="flex items-center space-x-3 bg-[#131B2E] px-3 py-1.5 rounded-full border border-[#1E293B]">
+            <span class="text-[#FFB800] text-sm font-semibold">🪙 <span id="userWallet">250</span> ₹</span>
+            <button onclick="openAddMoneyModal()" class="bg-[#FF5500] text-white text-xs px-2 py-1 rounded-full font-bold">+</button>
+        </div>
+    </header>
+
+    <!-- Main App Content Area -->
+    <main id="appContent" class="p-4">
+        <!-- Dynamic Content loaded via JS -->
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#0F172A] border-t border-[#1E293B] h-16 flex justify-around items-center z-50">
+        <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center justify-center w-full h-full text-[#FF5500] tab-active">
+            <span class="text-xl">⚔️</span>
+            <span class="text-[11px] font-medium mt-0.5">Tournaments</span>
+        </button>
+        <button onclick="switchTab('matches')" id="nav-matches" class="flex flex-col items-center justify-center w-full h-full text-[#94A3B8]">
+            <span class="text-xl">🏆</span>
+            <span class="text-[11px] font-medium mt-0.5">My Matches</span>
+        </button>
+        <button onclick="switchTab('wallet')" id="nav-wallet" class="flex flex-col items-center justify-center w-full h-full text-[#94A3B8]">
+            <span class="text-xl">💰</span>
+            <span class="text-[11px] font-medium mt-0.5">Wallet</span>
+        </button>
+        <button onclick="switchTab('profile')" id="nav-profile" class="flex flex-col items-center justify-center w-full h-full text-[#94A3B8]">
+            <span class="text-xl">👤</span>
+            <span class="text-[11px] font-medium mt-0.5">Profile</span>
+        </button>
+    </nav>
+
+    <!-- Modal for Room Details / Join Confirmation -->
+    <div id="actionModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="card-bg w-full max-w-sm rounded-2xl p-5 relative border border-[#1E293B]">
+            <button onclick="closeModal()" class="absolute top-3 right-3 text-[#94A3B8] hover:text-white text-lg">✕</button>
+            <div id="modalBody">
+                <!-- Modal Dynamic Content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // State Management
+        let state = {
+            activeTab: 'home',
+            wallet: 250,
+            winning: 100,
+            freeFireUID: '1234567890',
+            tournaments: [
+                { id: 'tour_001', title: 'FF Solo Clash #1', map: 'Bermuda', mode: 'Solo', entryFee: 20, prizePool: 1000, perKill: 5, totalSlots: 48, joinedSlots: 32, status: 'Upcoming', room: { id: 'PENDING', pass: 'PENDING' }, joined: false },
+                { id: 'tour_002', title: 'Duo Battle Mania', map: 'Purgatory', mode: 'Duo', entryFee: 40, prizePool: 2000, perKill: 10, totalSlots: 24, joinedSlots: 24, status: 'Full', room: { id: 'FF88921', pass: 'PASS99' }, joined: true },
+                { id: 'tour_003', title: 'Full Squad Championship', map: 'Kalahari', mode: 'Squad', entryFee: 80, prizePool: 5000, perKill: 20, totalSlots: 12, joinedSlots: 8, status: 'Upcoming', room: { id: 'PENDING', pass: 'PENDING' }, joined: false }
+            ]
+        };
+
+        // Navigation Switcher
+        function switchTab(tab) {
+            state.activeTab = tab;
+            ['home', 'matches', 'wallet', 'profile'].forEach(t => {
+                const btn = document.getElementById(`nav-${t}`);
+                if (t === tab) {
+                    btn.classList.add('text-[#FF5500]', 'tab-active');
+                    btn.classList.remove('text-[#94A3B8]');
+                } else {
+                    btn.classList.remove('text-[#FF5500]', 'tab-active');
+                    btn.classList.add('text-[#94A3B8]');
+                }
+            });
+            render();
+        }
+
+        // Render UI based on State
+        function render() {
+            const container = document.getElementById('appContent');
+            document.getElementById('userWallet').innerText = state.wallet;
+
+            if (state.activeTab === 'home') {
+                container.innerHTML = `
+                    <div class="mb-4">
+                        <div class="bg-gradient-to-r from-[#FF5500]/20 to-[#FFB800]/10 border border-[#FF5500]/30 rounded-2xl p-4 flex items-center justify-between">
+                            <div>
+                                <h2 class="heading-font text-lg font-bold text-white">Daily Free Fire Scrims</h2>
+                                <p class="text-xs text-[#94A3B8]">Join matches, get real kills & win cash instantly!</p>
+                            </div>
+                            <span class="text-3xl">🔥</span>
+                        </div>
+                    </div>
+                    <h3 class="heading-font text-md font-semibold text-[#94A3B8] mb-3 uppercase tracking-wider">Live & Upcoming Tournaments</h3>
+                    <div class="space-y-4">
+                        ${state.tournaments.map(t => `
+                            <div class="card-bg rounded-2xl p-4 relative overflow-hidden">
+                                <div class="flex justify-between items-start mb-2">
+                                    <div>
+                                        <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-[#0284C7]/20 text-[#0284C7] border border-[#0284C7]/30">${t.map}</span>
+                                        <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-[#7C3AED]/20 text-[#A78BFA] border border-[#7C3AED]/30 ml-1">${t.mode}</span>
+                                        <h4 class="heading-font text-lg font-bold text-white mt-1">${t.title}</h4>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-xs text-[#94A3B8]">Prize Pool</span>
+                                        <div class="heading-font text-lg font-bold text-[#FFB800]">₹${t.prizePool}</div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-3 gap-2 my-3 text-xs bg-[#0B0F19] p-2.5 rounded-xl border border-[#1E293B]">
+                                    <div><span class="text-[#94A3B8] block">Per Kill</span><b class="text-white">₹${t.perKill}</b></div>
+                                    <div><span class="text-[#94A3B8] block">Entry Fee</span><b class="text-[#FF5500]">₹${t.entryFee}</b></div>
+                                    <div><span class="text-[#94A3B8] block">Slots Left</span><b class="text-emerald-400">${t.totalSlots - t.joinedSlots}/${t.totalSlots}</b></div>
+                                </div>
+                                <div class="flex items-center justify-between mt-3">
+                                    <div class="w-full bg-[#1E293B] h-1.5 rounded-full mr-3 overflow-hidden">
+                                        <div class="bg-[#FF5500] h-full" style="width: ${(t.joinedSlots / t.totalSlots) * 100}%"></div>
+                                    </div>
+                                    ${t.joined ? `
+                                        <button onclick="viewRoom('${t.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-xl whitespace-nowrap">Room Info</button>
+                                    ` : t.status === 'Full' ? `
+                                        <button disabled class="bg-gray-700 text-gray-400 text-xs font-bold px-4 py-2 rounded-xl whitespace-nowrap cursor-not-allowed">Full</button>
+                                    ` : `
+                                        <button onclick="joinTournament('${t.id}')" class="btn-gradient text-white text-xs font-bold px-4 py-2 rounded-xl whitespace-nowrap">Join Now</button>
+                                    `}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (state.activeTab === 'matches') {
+                const joinedTournaments = state.tournaments.filter(t => t.joined);
+                container.innerHTML = `
+                    <h3 class="heading-font text-lg font-bold mb-3">My Joined Matches</h3>
+                    ${joinedTournaments.length === 0 ? `
+                        <div class="text-center py-20 text-[#94A3B8]">
+                            <span class="text-4xl block mb-2">🎯</span>
+                            <p>You haven't joined any tournament yet!</p>
+                        </div>
+                    ` : `
+                        <div class="space-y-4">
+                            ${joinedTournaments.map(t => `
+                                <div class="card-bg rounded-2xl p-4 border border-[#FF5500]/30">
+                                    <h4 class="heading-font text-lg font-bold text-white">${t.title}</h4>
+                                    <p class="text-xs text-[#94A3B8] mb-3">Map: ${t.map} | Mode: ${t.mode}</p>
+                                    <div class="bg-[#0B0F19] p-3 rounded-xl border border-[#1E293B] flex justify-between items-center mb-3">
+                                        <div>
+                                            <span class="text-xs text-[#94A3B8] block">Room ID: <strong class="text-white">${t.room.id}</strong></span>
+                                            <span class="text-xs text-[#94A3B8] block mt-1">Password: <strong class="text-[#FFB800]">${t.room.pass}</strong></span>
+                                        </div>
+                                        <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2.5 py-1 rounded-full font-bold">Registered</span>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `}
+                `;
+            } else if (state.activeTab === 'wallet') {
+                container.innerHTML = `
+                    <h3 class="heading-font text-lg font-bold mb-3">My Wallet</h3>
+                    <div class="card-bg rounded-2xl p-5 mb-4 text-center border border-[#FFB800]/30">
+                        <span class="text-xs text-[#94A3B8] uppercase tracking-wider">Total Balance</span>
+                        <div class="heading-font text-4xl font-bold text-[#FFB800] my-1">₹${state.wallet + state.winning}</div>
+                        <div class="flex justify-center space-x-6 mt-4 pt-4 border-t border-[#1E293B] text-xs">
+                            <div><span class="text-[#94A3B8] block">Deposit:</span> <b>₹${state.wallet}</b></div>
+                            <div><span class="text-[#94A3B8] block">Winning:</span> <b class="text-emerald-400">₹${state.winning}</b></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mb-6">
+                        <button onclick="openAddMoneyModal()" class="btn-gradient text-white font-bold py-3 rounded-xl text-sm">Add Money</button>
+                        <button onclick="openWithdrawModal()" class="bg-[#1E293B] hover:bg-[#2A374E] text-white font-bold py-3 rounded-xl text-sm border border-[#2A374E]">Withdraw</button>
+                    </div>
+                    <h4 class="heading-font text-sm font-semibold text-[#94A3B8] mb-2 uppercase">Recent Transactions</h4>
+                    <div class="card-bg rounded-xl p-3 space-y-2 text-xs">
+                        <div class="flex justify-between py-1 border-b border-[#1E293B]">
+                            <span>Deposit via UPI</span>
+                            <span class="text-emerald-400">+₹100</span>
+                        </div>
+                        <div class="flex justify-between py-1">
+                            <span>Tournament Entry Fee</span>
+                            <span class="text-red-400">-₹20</span>
+                        </div>
+                    </div>
+                `;
+            } else if (state.activeTab === 'profile') {
+                container.innerHTML = `
+                    <h3 class="heading-font text-lg font-bold mb-3">My Profile</h3>
+                    <div class="card-bg rounded-2xl p-4 mb-4 text-center">
+                        <div class="w-16 h-16 bg-[#FF5500]/20 text-[#FF5500] rounded-full flex items-center justify-center text-2xl font-bold mx-auto mb-2 border border-[#FF5500]/40">M</div>
+                        <h4 class="heading-font text-lg font-bold">Mainuddin</h4>
+                        <p class="text-xs text-[#94A3B8]">Free Fire UID: <span class="text-white">${state.freeFireUID}</span></p>
+                    </div>
+                    <div class="card-bg rounded-2xl p-2 space-y-1">
+                        <button onclick="alert('Support: support@ffarena.com')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-[#1E293B] text-sm flex justify-between items-center">
+                            <span>🎧 Support / Help</span>
+                            <span class="text-[#94A3B8]">›</span>
+                        </button>
+                        <button onclick="alert('App Version: v1.0.0 Pro')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-[#1E293B] text-sm flex justify-between items-center">
+                            <span>ℹ️ App Version</span>
+                            <span class="text-[#94A3B8]">v1.0.0</span>
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // Tournament Join Logic
+        function joinTournament(id) {
+            const t = state.tournaments.find(item => item.id === id);
+            if (state.wallet < t.entryFee) {
+                alert('অপর্যাপ্ত ব্যালেন্স! ওয়ালেটে টাকা যোগ করুন।');
+                return;
+            }
+            const modal = document.getElementById('actionModal');
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <h3 class="heading-font text-lg font-bold mb-2">Confirm Registration</h3>
+                <p class="text-xs text-[#94A3B8] mb-4">You are joining <b>${t.title}</b> for <b>₹${t.entryFee}</b>.</p>
+                <div class="mb-4">
+                    <label class="text-xs text-[#94A3B8] block mb-1">Your Free Fire UID</label>
+                    <input type="text" id="confirmUID" value="${state.freeFireUID}" class="w-full bg-[#0B0F19] border border-[#1E293B] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-[#FF5500]">
+                </div>
+                <button onclick="confirmJoin('${id}')" class="w-full btn-gradient text-white font-bold py-2.5 rounded-xl text-sm">Confirm & Join</button>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function confirmJoin(id) {
+            const t = state.tournaments.find(item => item.id === id);
+            state.wallet -= t.entryFee;
+            t.joined = true;
+            t.joinedSlots += 1;
+            t.room = { id: 'FF' + Math.floor(10000 + Math.random() * 90000), pass: 'FF' + Math.floor(100 + Math.random() * 900) };
+            closeModal();
+            render();
+            alert('সফলভাবে টুর্নামেন্টে জয়েন করেছেন!');
+        }
+
+        function viewRoom(id) {
+            const t = state.tournaments.find(item => item.id === id);
+            const modal = document.getElementById('actionModal');
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <h3 class="heading-font text-lg font-bold mb-2">Room Details</h3>
+                <p class="text-xs text-[#94A3B8] mb-4">${t.title}</p>
+                <div class="bg-[#0B0F19] p-3 rounded-xl border border-[#1E293B] mb-4">
+                    <div class="mb-2"><span class="text-xs text-[#94A3B8]">Room ID:</span> <b class="text-white text-base block">${t.room.id}</b></div>
+                    <div><span class="text-xs text-[#94A3B8]">Password:</span> <b class="text-[#FFB800] text-base block">${t.room.pass}</b></div>
+                </div>
+                <button onclick="closeModal()" class="w-full bg-[#1E293B] text-white font-bold py-2 rounded-xl text-sm">Close</button>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function openAddMoneyModal() {
+            const modal = document.getElementById('actionModal');
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <h3 class="heading-font text-lg font-bold mb-2">Add Money to Wallet</h3>
+                <p class="text-xs text-[#94A3B8] mb-4">Select or enter amount to add via UPI.</p>
+                <div class="grid grid-cols-3 gap-2 mb-3">
+                    <button onclick="addMoney(50)" class="bg-[#0B0F19] border border-[#1E293B] py-2 rounded-xl text-sm font-bold hover:border-[#FF5500]">₹50</button>
+                    <button onclick="addMoney(100)" class="bg-[#0B0F19] border border-[#1E293B] py-2 rounded-xl text-sm font-bold hover:border-[#FF5500]">₹100</button>
+                    <button onclick="addMoney(500)" class="bg-[#0B0F19] border border-[#1E293B] py-2 rounded-xl text-sm font-bold hover:border-[#FF5500]">₹500</button>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function addMoney(amount) {
+            state.wallet += amount;
+            closeModal();
+            render();
+            alert(`সফলভাবে ওয়ালেটে ₹${amount} যোগ করা হয়েছে!`);
+        }
+
+        function openWithdrawModal() {
+            alert('উইথড্রয়াল রিকোয়েস্ট সফল হয়েছে। আপনার UPI অ্যাকাউন্টে ২৪ ঘণ্টার মধ্যে টাকা পৌঁছে যাবে।');
+        }
+
+        function closeModal() {
+            document.getElementById('actionModal').classList.add('hidden');
+        }
+
+        // Initial Render
+        render();
+    </script>
+</body>
+</html>
